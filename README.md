@@ -71,6 +71,21 @@ Supported outputs include:
 - English functional description / 英文功能描述
 - Chinese functional description / 中文功能描述
 
+Chinese functional descriptions are pre-generated machine translations stored in
+the local database. They are available without an online translation request when
+using the web application; please verify specialized terminology against the English
+description.
+
+中文功能描述为预先生成并存入本地数据库的机器翻译。网页查询时无需访问在线翻译
+服务；专业术语请结合英文原文核对。
+
+To fill newly added or missing descriptions later, run
+`python scripts/fill_gene_annotation_zh.py`. If the default translation endpoint is
+rate-limited, resume with `--engine sogou`; completed entries are skipped automatically.
+
+如需补全后续新增词条，可运行 `python scripts/fill_gene_annotation_zh.py`；默认翻译服务
+限流时可添加 `--engine sogou` 续跑，已翻译词条会自动跳过。
+
 This module supports local alias-based gene ID conversion. If the input gene ID is an alias or older gene ID, the program will try to map it to the unified `primary_gene_id`.
 
 该模块支持基于本地 `gene_alias` 表的基因号转换。如果输入的是别名或旧版本基因号，程序会尝试自动转换为统一主键 `primary_gene_id`。

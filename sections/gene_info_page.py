@@ -85,6 +85,7 @@ def render():
 
         st.success("查询完成")
         st.caption(f"查询用时：{time.perf_counter() - started_at:.2f} 秒")
+        st.caption("中文功能描述由机器翻译生成，专业术语请结合英文原文核对。")
         show_dataframe_preview(df, label="基因功能注释结果", key="show_all_gene_info")
         st.download_button(
             "下载结果 CSV",

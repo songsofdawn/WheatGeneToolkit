@@ -143,7 +143,7 @@
       "strategy": "whole_table",
       "path": "data/db/core/gene_annotation.db",
       "rows": 107891,
-      "size_mb": 13.81
+      "size_mb": 18.12
     },
     "gene_core": {
       "strategy": "whole_table",
