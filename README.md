@@ -1,26 +1,26 @@
-# WheatGeneToolkit / 小麦基因批量处理工具
+# WheatGeneToolkit · 小麦基因批量处理工具
 
-🌾 **WheatGeneToolkit** is an integrated web-based toolkit for wheat gene annotation, gene ID conversion, sequence retrieval, homolog search, promoter extraction, JASPAR Plants promoter motif scanning, volcano plots, and GO/KEGG enrichment analysis.
+[打开在线工具](https://wheatgenetoolkit.streamlit.app/) · [引物设计](https://wheatgenetoolkit.streamlit.app/?tool=qpcr) · [Hi-TOM](https://wheatgenetoolkit.streamlit.app/?tool=qpcr&assay=hitom) · [GitHub](https://github.com/songsofdawn/WheatGeneToolkit)
 
-🌾 **WheatGeneToolkit / 小麦基因批量处理工具** 是一个面向小麦功能基因组学研究的在线工具平台，集成了基因功能注释、基因号转换、序列下载、同源基因检索、启动子序列提取、JASPAR Plants 启动子 motif 扫描、火山图分析、GO 富集分析和 KEGG 富集分析等常用功能。
+WheatGeneToolkit 支持中国春（Chinese Spring）和 Fielder。可批量查基因功能、转换基因号、下载序列、检索同源基因、提取启动子，并进行引物设计、JASPAR 扫描、火山图绘制和 GO / KEGG 富集分析。
 
-Online app / 在线访问：
+WheatGeneToolkit is a Streamlit application for wheat annotation, sequence retrieval, homoeolog lookup, primer design, promoter analysis, differential expression plots and functional enrichment. The source code and the reference datasets have separate terms of use.
 
-https://wheatgenetoolkit.streamlit.app/
+## 快速开始 / Quick start
 
-GitHub repository / GitHub 仓库：
+| 研究目的 | 侧栏入口 | 首次使用 |
+| --- | --- | --- |
+| 从基因列表获取注释、序列和同源关系 | 基因功能注释、序列下载、同源基因检索 | 每行一个基因号，例如 `TraesCS6A02G141500` |
+| 克隆编码序列或检测表达 | 小麦引物设计 → 全长 CDS / RT-qPCR | 选择材料，核对目标，点击「开始设计」 |
+| 检测编辑区或扩增指定区域 | 小麦引物设计 → Hi-TOM / gDNA | 首次按提示准备对应品种的完整基因组 |
+| 提取启动子、查看候选调控元件 | 启动子提取、JASPAR Plants | 可用 `TraesFLD5B01G105200` 测试 Fielder 查询 |
+| 查看差异表达及富集结果 | 火山图、GO、KEGG | 上传差异表或输入基因列表 |
 
-https://github.com/songsofdawn/WheatGeneToolkit
+**首次访问引物页面**会自动准备检索组件和所需转录本库。CDS 和 RT-qPCR 无需下载完整基因组。Hi-TOM 和 gDNA 需要点击「准备完整参考」，每个品种下载约 4 GB。可在后台准备期间切换到其他功能，完成后回到原页面。实例休眠、重启或重新部署后可能需要再次准备。
 
-This platform is designed for wheat researchers working on RNA-seq, GWAS, QTL mapping, gene family analysis, promoter analysis, and molecular biology experiments.
+**First use.** CDS and RT-qPCR use bundled transcript data. For genomic assays, select the cultivar and start the one-time reference download for the current instance. No primers are recommended before the complete reference passes verification.
 
-本工具适用于 RNA-seq、GWAS、QTL 定位、基因家族分析、启动子分析和分子生物学实验等小麦研究场景，尤其适合对大批量基因列表进行快速处理。
-
-The current version is built with **Streamlit** and uses a **locally partitioned SQLite database** for stable and efficient online deployment.
-
-当前版本基于 **Streamlit** 构建，并采用 **本地分库 SQLite 数据库** 进行查询，避免直接加载大型数据库，更适合部署到 GitHub 和 Streamlit Cloud。
-
-### 小麦引物设计
+## 小麦引物设计 / Primer design
 
 输入中国春或 Fielder 基因号并选择实验材料。单基因任务可直接使用本品种基因，不要求存在完整 ABD 同源组。需要 ABD 时仅自动采用同一染色体组内唯一且相互对应的组合。选择两品种共用时，同一引物对须在两个品种中分别通过筛查。
 
@@ -31,47 +31,12 @@ The current version is built with **Streamlit** and uses a **locally partitioned
 
 **筛查与报告** 只推荐 A 级候选，必须复现全部预期产物。任何额外近似匹配（B 级）或完全匹配（C 级）均排除，检查失败不提供推荐。每个模式最多展示 5 对，Excluded 和 Other_products 仅供追溯。检查双链相向且不重叠的 F/R、R/F、F/F、R/R 组合，每条引物最多考虑两处替换。Hi-TOM 和短片段 gDNA 检查至 1,000 bp。全长 CDS 和指定 gDNA 区间检查至最长设计窗口的两倍，至少 1,000 bp。筛查候选数有限，未检查插入缺失、含模糊碱基的结合位点、参考未收录序列及更长产物。计算结果仍需实验验证。
 
-#### 本地数据配置
+### 如何读报告
 
-在项目根目录运行 `python scripts/build_wheat_scan.py`，需要支持 C++17 的 g++（Windows 可使用 MinGW-w64）。基因组 FASTA 和对应同名 `.fai` 索引可以放在 `WHEAT_GENOME_DIR`、`build/qpcr/` 或项目同级的 `重构网站/` 和 `网站重构/`。两套参考序列合计约 30 GB，不纳入 Git。
-
-- 中国春使用 [Ensembl Plants release 62](https://ftp.ensemblgenomes.ebi.ac.uk/pub/plants/release-62/fasta/triticum_aestivum/dna/Triticum_aestivum.IWGSC.dna.toplevel.fa.gz) 解压后的 `Triticum_aestivum.IWGSC.dna.toplevel.fa`，含 21 条染色体和 Un。
-- Fielder 使用 [KOMUGI Fielder V1](https://shigen.nig.ac.jp/wheat/komugi/genome/download.jsp) 的 `201216_Fielder_pseudomolecules_V1+unanchored_contigs.fasta`，含 21 条染色体及 3,774 条未定位序列。
-- 运行 `python scripts/build_wheat_cdna.py` 生成本地转录本库。构建目录默认为项目同级的 `重构网站/`，可用 `WHEAT_GENOME_DIR` 指定。该目录应同时包含上述 Fielder FASTA 和索引、PGSBv1 注释 `Fielder.gff`、中国春 `Triticum_aestivum.IWGSC.ncrna.fa.gz`。中国春背景包含 133,744 条 cDNA 和 12,853 条非编码 RNA，Fielder 背景包含 120,708 条拼接转录本。
-- Fielder 全长 CDS 使用 `data/db/qpcr_fielder.sqlite`，构建方法见 `scripts/build_qpcr_fielder.py`。Fielder 启动子定位读取与 FASTA 同目录的 `Fielder.gff`。
-
-Pre-launch notes:
-
-- The production query backend is `data/db/manifest.json` plus the partitioned SQLite files under `data/db/`; the old `wheat_toolkit.db` is only a source/legacy construction file.
-- If the database bundle is missing, the app will show a friendly message asking you to check `data/db/manifest.json` and the SQLite shard files.
-- Batch gene input is supported for gene info, sequence, homolog, promoter, GO, and KEGG modules. The volcano plot module supports txt/tsv/csv differential expression tables. Very large inputs may take longer; test with a small list before formal analysis.
-- Example Chinese Spring IDs: `TraesCS2D02G571200`, `TraesCS5B02G233300`, `TraesCS6A02G189300`. Example Fielder ID: `TraesFLD5B01G105200`.
-- Empty sequence/promoter results do not create FASTA downloads; check whether the gene ID exists, whether the species/version matches, and whether the database bundle is complete.
-
-上线前提示：
-
-- 当前线上查询后端是 `data/db/manifest.json` 和 `data/db/` 下的 SQLite 分库；旧的 `wheat_toolkit.db` 仅作为历史单库或构建来源。
-- 如果数据库文件缺失，网站会提示检查 `data/db/manifest.json` 和 SQLite 分库文件。
-- gene info、序列、同源、启动子、GO、KEGG 均支持批量输入；火山图模块支持 txt/tsv/csv 差异表达结果表。输入很多基因时可能需要等待，正式分析前建议先用少量数据测试。
-- 示例中国春基因：`TraesCS2D02G571200`、`TraesCS5B02G233300`、`TraesCS6A02G189300`。示例 Fielder 基因：`TraesFLD5B01G105200`。
-- 序列或启动子查询没有成功结果时不会生成 FASTA 下载文件，请检查基因 ID、物种版本和数据库文件是否完整。
-
----
-
-## Online App / 在线访问
-
-The app is available on Streamlit Cloud:
-
-本项目已部署到 Streamlit Cloud，可在线访问：
-
-https://wheatgenetoolkit.streamlit.app/
-
-```text
-Main file path: app.py
-Python version: 3.11
-```
-
----
+- **Primer_results** 仅列出本轮推荐结果。未找到合格引物时不会自动放宽规则。
+- **Specificity / Products** 展示预期模板、位置、产物长度和序列。**Boundaries** 分别报告 5′ 和 3′ 的额外长度。
+- **HiTOM / Detection / ABD_markers** 用于核对带桥引物、检测区间和判别证据。**Validation** 供记录 RT-qPCR 实测熔解峰。
+- **Excluded / Other_products** 仅列背景筛查排除的引物及位置。**References / Parameters** 说明本次检查的参考和限制。未完成检查显示 U 级。
 
 ## Main Features / 主要功能
 
@@ -97,13 +62,13 @@ using the web application; please verify specialized terminology against the Eng
 description.
 
 中文功能描述为预先生成并存入本地数据库的机器翻译。网页查询时无需访问在线翻译
-服务；专业术语请结合英文原文核对。
+服务。专业术语请结合英文原文核对。
 
 To fill newly added or missing descriptions later, run
 `python scripts/fill_gene_annotation_zh.py`. If the default translation endpoint is
 rate-limited, resume with `--engine sogou`; completed entries are skipped automatically.
 
-如需补全后续新增词条，可运行 `python scripts/fill_gene_annotation_zh.py`；默认翻译服务
+如需补全后续新增词条，可运行 `python scripts/fill_gene_annotation_zh.py`。默认翻译服务
 限流时可添加 `--engine sogou` 续跑，已翻译词条会自动跳过。
 
 This module supports local alias-based gene ID conversion. If the input gene ID is an alias or older gene ID, the program will try to map it to the unified `primary_gene_id`.
@@ -279,7 +244,7 @@ data/motif_db/jaspar_plants/
 
 The Streamlit page reads `jaspar_plants_pwm.json` and lightweight precomputed score threshold tables during analysis. It does not load full background score distributions by default.
 
-Streamlit 页面运行分析时读取 `jaspar_plants_pwm.json` 和轻量级预计算 score threshold 表；默认不会加载完整背景分布 JSON。
+Streamlit 页面运行分析时读取 `jaspar_plants_pwm.json` 和轻量级预计算 score threshold 表。默认不会加载完整背景分布 JSON。
 
 Features:
 
@@ -348,7 +313,7 @@ python scripts/build_jaspar_background.py
 
 This generates `jaspar_background_thresholds_uniform.json` by default, and also generates Chinese Spring / Fielder promoter threshold files if their empirical background JSON files already exist.
 
-该命令默认生成 `jaspar_background_thresholds_uniform.json`；如果中国春或 Fielder 启动子经验背景 JSON 已存在，也会同时生成对应阈值表。
+该命令默认生成 `jaspar_background_thresholds_uniform.json`。如果中国春或 Fielder 启动子经验背景 JSON 已存在，也会同时生成对应阈值表。
 
 To compute empirical promoter backgrounds from the local promoter SQLite databases first, run:
 
@@ -394,7 +359,7 @@ Required and optional columns:
 | --- | --- | --- |
 | `gene_id` | Optional gene identifier column for labels and gene-list downloads | 可选基因号列，用于标注和下载基因列表 |
 | `log2FC` | Required log₂ fold-change column | 必需的 log₂ 倍数变化列 |
-| `pvalue` | Required p-value column; adjusted p-value, q-value, or FDR columns can also be selected manually | 必需的 p-value 列；也可手动选择 padj、q-value 或 FDR 等列 |
+| `pvalue` | Required p-value column; adjusted p-value, q-value, or FDR columns can also be selected manually | 必需的 p-value 列。也可手动选择 padj、q-value 或 FDR 等列 |
 
 Commonly recognized column names include `gene_id`, `GeneID`, `gene`, `log2FC`, `log2FoldChange`, `log2_fc`, `fold_change`, `pvalue`, `p_value`, `padj`, `qvalue`, and `fdr`. If automatic detection is not correct, columns can be selected manually on the page.
 
@@ -492,7 +457,7 @@ GO 富集分析基于本地小麦 GO 注释文件，使用超几何检验进行�
 
 The GO enrichment plots use -log₁₀(q-value) as the color significance indicator. By default, each GO ontology category (BP, CC, and MF) shows the top terms ranked by q-value, and this number can be adjusted on the page. Smaller q-value means stronger enrichment significance. The plot style is kept close to the KEGG enrichment plots for easier comparison.
 
-GO 富集图使用 -log₁₀(q-value) 作为颜色显著性指标。默认情况下，每个 GO 大类（BP、CC、MF）展示 q-value 最显著的前若干个 term，可在页面中调整；q-value 越小表示富集越显著。图形风格已尽量与 KEGG 富集图保持一致，便于比较。
+GO 富集图使用 -log₁₀(q-value) 作为颜色显著性指标。默认情况下，每个 GO 大类（BP、CC、MF）展示 q-value 最显著的前若干个 term，可在页面中调整。q-value 越小表示富集越显著。图形风格已尽量与 KEGG 富集图保持一致，便于比较。
 
 Local GO annotation files are stored in:
 
@@ -835,6 +800,7 @@ Then the program opens only the corresponding small SQLite database.
 ├── app.py
 ├── app_shared.py
 ├── requirements.txt
+├── packages.txt
 ├── runtime.txt
 ├── start.bat
 ├── test.py
@@ -844,6 +810,7 @@ Then the program opens only the corresponding small SQLite database.
 │   ├── TipCode.jpg
 │   ├── example_volcano_plot_genes_list.txt
 │   ├── db/
+│   ├── primer/
 │   ├── go_mapping/
 │   ├── kegg_mapping/
 │   └── motif_db/
@@ -859,6 +826,8 @@ Then the program opens only the corresponding small SQLite database.
 │           └── jaspar_background_thresholds_fielder_promoter.json
 │
 ├── scripts/
+│   ├── package_wheat_cloud.py
+│   ├── build_wheat_scan.py
 │   ├── build_jaspar_background.py
 │   ├── build_jaspar_pwm.py
 │   ├── build_promoter_background.py
@@ -866,6 +835,7 @@ Then the program opens only the corresponding small SQLite database.
 │   └── split_gene_structure_feature.py
 │
 ├── sections/
+│   ├── qpcr_page.py
 │   ├── readme_page.py
 │   ├── gene_info_page.py
 │   ├── sequences_page.py
@@ -878,6 +848,9 @@ Then the program opens only the corresponding small SQLite database.
 │   └── kegg_page.py
 │
 └── utils/
+    ├── primer_resources.py
+    ├── cloud_genome.py
+    ├── wheat_assay.py
     ├── db_query.py
     ├── go_enrichment.py
     ├── jaspar_pwm_scan.py
@@ -953,7 +926,7 @@ python test_jaspar_scan.py
 
 The script checks whether the local JASPAR PWM JSON can be loaded, reads `jaspar_background_thresholds_uniform.json` if it exists, parses one test promoter, runs the threshold scanner, and writes:
 
-该脚本会检查本地 JASPAR PWM JSON 能否读取；如果 `jaspar_background_thresholds_uniform.json` 存在，会优先读取它；然后解析一条测试启动子序列，调用 threshold 扫描函数，并输出：
+该脚本会检查本地 JASPAR PWM JSON 能否读取。如果 `jaspar_background_thresholds_uniform.json` 存在，会优先读取它。然后解析一条测试启动子序列，调用 threshold 扫描函数，并输出：
 
 ```text
 test_jaspar_scan_results.csv
@@ -1006,112 +979,46 @@ For volcano plot analysis, use a txt/tsv/csv table with a header row and at leas
 
 ---
 
-## Deployment on Streamlit Cloud / Streamlit Cloud 部署
+## Streamlit Community Cloud 部署 / Deployment
 
-This project can be deployed on Streamlit Cloud.
+| 设置 | 值 |
+| --- | --- |
+| Repository | `songsofdawn/WheatGeneToolkit` |
+| Branch / entry point | `main` / `app.py` |
+| 推荐 Python | 3.11，在 Advanced settings 中选择 |
+| Python / Linux 依赖 | `requirements.txt` / `packages.txt`（g++） |
 
-本项目可以部署到 Streamlit Cloud。
+连接 [Streamlit Community Cloud](https://share.streamlit.io/) 后，已有应用会跟随所选分支更新。依赖变更会触发重新部署。参考 [部署依赖](https://docs.streamlit.io/deploy/streamlit-community-cloud/deploy-your-app/app-dependencies) 和 [应用维护与资源限制](https://docs.streamlit.io/deploy/streamlit-community-cloud/manage-your-app)。
 
-Deployment note: `data/db/` is required for the online app and is relatively large. On Streamlit Cloud, pay attention to repository size, cold-start time, disk usage, and memory limits. Do not commit local temporary files, cache folders, large intermediate JSON files, or local absolute paths.
+### 数据如何加载
 
-部署提示：`data/db/` 是在线查询必需的数据目录，但体积较大。部署到 Streamlit Cloud 时需要注意仓库体积、冷启动时间、磁盘占用和内存限制。不要提交本地临时文件、缓存目录、大型中间 JSON 或本地绝对路径。
+| 数据 | 来源与用途 | 云端行为 |
+| --- | --- | --- |
+| 常规分库与分析数据 | `data/db/manifest.json`、SQLite 分库、GO、KEGG、JASPAR 文件 | 直接使用仓库内数据 |
+| 引物资源 | `data/primer/manifest.json` 与 8 个 Zstandard 分片 | 按需还原两份 SQLite、Fielder 注释和两份 FASTA 索引，逐文件核对长度和 SHA-256 |
+| 中国春基因组 | [Ensembl Plants release 62](https://ftp.ensemblgenomes.ebi.ac.uk/pub/plants/release-62/fasta/triticum_aestivum/dna/) | 下载约 4.29 GB，含 21 条染色体及 Un |
+| Fielder 基因组 | [KOMUGI Fielder V1](https://shigen.nig.ac.jp/wheat/komugi/genome/download.jsp) | 下载约 4.37 GB，含 21 条染色体及 3,774 条未定位序列 |
 
-Recommended settings:
+中国春背景含 133,744 条 cDNA 和 12,853 条非编码 RNA，Fielder 含 120,708 条注释转录本。仓库引物数据包约 94.4 MB，单片不超过 24 MB。原始 FASTA、未压缩的引物库、编译产物、缓存和密钥不提交。请遵守 [GitHub 仓库限制](https://docs.github.com/en/repositories/creating-and-managing-repositories/repository-limits)。
 
-推荐设置：
+完整基因组按品种串行下载，保留中断进度。程序对解压后的完整内容做 SHA-256 校验，生成可随机读取的压缩缓存。准备单个品种时需约 10 GB 临时可用磁盘。多个用户共享实例缓存。空间不足、网络不可用或版本不一致时，基因组模式停止推荐。可使用下方本地配置。
 
-```text
-Repository: songsofdawn/WheatGeneToolkit
-Branch: main
-Main file path: app.py
-Python version: 3.11
-```
+### 本地参考及维护 / Local references
 
-The following files and directories should be included in the GitHub repository:
+1. 安装支持 C++17 的 g++（Windows 可使用 MinGW-w64）。首次使用引物页面时自动编译，也可运行 `python scripts/build_wheat_scan.py`。
+2. 可将 FASTA 和同名 `.fai` 放在 `WHEAT_GENOME_DIR`、`build/qpcr/` 或同级的 `重构网站/`、`网站重构/`。每套 FASTA 与对应索引须同目录。文件名以 `data/primer/manifest.json` 为准。Fielder 启动子需同目录的 `Fielder.gff`。
+3. 若重新生成转录本库，在参考目录放置 Fielder FASTA、索引、`Fielder.gff` 和 `Triticum_aestivum.IWGSC.ncrna.fa.gz`，运行 `python scripts/build_wheat_cdna.py`。将 KOMUGI 的 `fielder.release.zip` 和 `fielder.release.cds.zip` 放入 `build/qpcr/` 后运行 `python scripts/build_qpcr_fielder.py`。
+4. 仅在更新数据时运行 `python scripts/package_wheat_cloud.py`。它检查 SQLite 表、分片大小和两个完整基因组的指纹。更新参考版本时同时核对下载地址、压缩长度和染色体清单。
+5. 发布前在干净环境检查首页、RT-qPCR 示例和基因组准备界面。运行 `python -m pytest -q` 进行回归测试。缺少本地资源时部分集成测试会跳过。
 
-GitHub 仓库中应包含以下文件和目录：
+### 常见问题
 
-```text
-app.py
-requirements.txt
-runtime.txt
-sections/
-utils/
-data/db/
-data/go_mapping/
-data/kegg_mapping/
-data/motif_db/jaspar_plants/jaspar_plants_pwm.json
-data/motif_db/jaspar_plants/background_cs_promoter_2000.json
-data/motif_db/jaspar_plants/background_fielder_promoter_2000.json
-data/motif_db/jaspar_plants/jaspar_background_thresholds_uniform.json
-data/motif_db/jaspar_plants/jaspar_background_thresholds_cs_promoter.json
-data/motif_db/jaspar_plants/jaspar_background_thresholds_fielder_promoter.json
-data/TipCode.jpg
-```
-
-Do not upload the original large database:
-
-不要上传原始大型数据库：
-
-```text
-wheat_toolkit.db
-```
-
-The online version uses the partitioned SQLite databases in `data/db/`.
-
-在线版本使用 `data/db/` 中的分库 SQLite 数据库。
-
-The JASPAR motif page requires `data/motif_db/jaspar_plants/jaspar_plants_pwm.json`. For fast Streamlit analysis, include the lightweight `jaspar_background_thresholds_*.json` files.
-
-JASPAR motif 分析页面需要 `data/motif_db/jaspar_plants/jaspar_plants_pwm.json`。为了让 Streamlit 快速分析，建议同时包含轻量级 `jaspar_background_thresholds_*.json` 文件。
-
----
-
-## Git Ignore Rules / Git 忽略规则
-
-Recommended `.gitignore`:
-
-推荐 `.gitignore`：
-
-```gitignore
-wheat_toolkit.db
-
-*.db-journal
-*.db-wal
-*.db-shm
-
-__pycache__/
-*.pyc
-*.pyo
-
-.venv/
-venv/
-env/
-
-.DS_Store
-Thumbs.db
-
-.streamlit/secrets.toml
-
-test_jaspar_scan_results.csv
-data/motif_db/jaspar_plants/jaspar_background_*_100000.json
-data/motif_db/jaspar_plants/jaspar_background_*_50000.json
-data/motif_db/jaspar_plants/jaspar_background_*_10000.json
-data/motif_db/jaspar_plants/jaspar_background_*_cdf_*.json
-```
-
-Do not ignore:
-
-不要忽略：
-
-```text
-data/db/
-data/motif_db/jaspar_plants/jaspar_plants_pwm.json
-```
-
-because the small partitioned SQLite databases and the generated JASPAR PWM JSON are required for online deployment.
-
-因为 `data/db/` 中的小型 SQLite 分库和生成好的 JASPAR PWM JSON 是在线部署所必需的。
+| 提示 | 处理 |
+| --- | --- |
+| 没有合适的候选 | 先核对品种、区域和目标覆盖，查看排除记录。没有推荐不等于数据库损坏。 |
+| 无法编译筛查组件 | 查看部署日志，核对仓库根目录的 `packages.txt` 和 Linux 编译器。 |
+| 下载中断 | 在同一实例再次点击准备按钮。校验失败时需重新获取完整文件。 |
+| 找不到分库或分片 | 检查仓库是否包含两个清单引用的所有文件。无需上传旧单库 `wheat_toolkit.db`。 |
 
 ---
 
@@ -1132,14 +1039,14 @@ scripts/
 
 These scripts are mainly used for database and motif resource construction and maintenance. `build_promoter_background.py` computes empirical A/C/G/T backgrounds from local promoter SQLite databases. `build_jaspar_background.py` precomputes lightweight PWM score thresholds for Streamlit.
 
-这些脚本主要用于数据库和 motif 资源构建维护。`build_promoter_background.py` 会从本地启动子 SQLite 数据库统计 A/C/G/T 经验背景；`build_jaspar_background.py` 会预计算轻量级 PWM score cutoff 阈值表，供 Streamlit 页面快速分级。
+这些脚本主要用于数据库和 motif 资源构建维护。`build_promoter_background.py` 会从本地启动子 SQLite 数据库统计 A/C/G/T 经验背景。`build_jaspar_background.py` 会预计算轻量级 PWM score cutoff 阈值表，供 Streamlit 页面快速分级。
 
 ---
 
 ## Notes / 注意事项
 
 - This tool is designed for wheat gene list processing and functional genomics analysis.
-- The current promoter definition is fixed as 2000 bp upstream of ATG.
+- The original promoter download pages use a fixed 2,000 bp window. The primer page has separate ATG and TSS options.
 - Homolog relationships are computationally inferred and should be interpreted with caution.
 - JASPAR PWM motif hits are potential TF binding site predictions, not direct evidence of real binding or regulation.
 - GO enrichment results depend on the quality and completeness of local GO annotation files.
@@ -1147,7 +1054,7 @@ These scripts are mainly used for database and motif resource construction and m
 - Enrichment results should be interpreted together with biological knowledge and experimental validation.
 
 - 本工具主要用于小麦基因列表处理和功能基因组学分析。
-- 当前启动子定义固定为 ATG 上游 2000 bp。
+- 独立的启动子下载页使用预存的 2,000 bp 窗口。引物设计页可另外指定 ATG 或注释 TSS。
 - 同源关系为计算推断结果，应谨慎解释。
 - JASPAR PWM motif 命中是潜在 TF binding site 预测，不等同于真实结合或真实调控证据。
 - GO 富集结果依赖本地 GO 注释文件的质量和完整性。
@@ -1221,7 +1128,7 @@ statement describes its intended use and is not a restriction on the rights gran
 to the original software under Apache-2.0. Third-party data remain subject to their
 own terms.
 
-WheatGeneToolkit 主要面向科研和教学用途；该表述仅说明预期用途，不限制 Apache-2.0
+WheatGeneToolkit 主要面向科研和教学用途。该表述仅说明预期用途，不限制 Apache-2.0
 对原创软件授予的权利。第三方数据仍受各自条款约束。
 
 The results generated by this platform should be interpreted together with original genome annotations, literature evidence, experimental data, and biological context.

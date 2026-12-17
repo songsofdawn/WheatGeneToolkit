@@ -1,5 +1,11 @@
 # Large local database bundle not intended for GitHub
 wheat_toolkit.db
+*.fasta
+*.fa
+*.fai
+*.fasta.gz
+*.fa.gz
+*.part
 
 # SQLite runtime files
 data/db/qpcr_fielder.sqlite*

@@ -2,13 +2,21 @@
 import os
 from pathlib import Path
 import subprocess
+import tempfile
 
 root = Path(__file__).resolve().parents[1]
 src = root / "utils" / "wheat_scan.cpp"
 dest = root / "build" / "qpcr" / ("wheat_scan.dll" if os.name == "nt" else "wheat_scan.so")
 
-if __name__ == "__main__":
+def build():
     dest.parent.mkdir(parents=True, exist_ok=True)
     flags = ["-static"] if os.name == "nt" else ["-fPIC"]
-    subprocess.run(["g++", "-O3", "-std=c++17", "-shared", *flags, str(src), "-o", str(dest)], check=True)
+    with tempfile.TemporaryDirectory(dir=dest.parent) as folder:
+        temp = Path(folder) / dest.name
+        subprocess.run(["g++", "-O3", "-std=c++17", "-shared", *flags, str(src), "-o", str(temp)], check=True)
+        temp.replace(dest)
+
+
+if __name__ == "__main__":
+    build()
     print(dest)

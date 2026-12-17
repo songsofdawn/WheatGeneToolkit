@@ -13,6 +13,7 @@ from Bio.Seq import reverse_complement
 
 from utils.db_query import PROJECT_ROOT
 from utils import db_query as db
+from utils.cloud_genome import manifest, open_reference, packed_path
 
 LOCAL = PROJECT_ROOT / "build" / "qpcr"
 LIBRARY = LOCAL / ("wheat_scan.dll" if os.name == "nt" else "wheat_scan.so")
@@ -34,15 +35,23 @@ class Assembly:
     signature: tuple
 
 
-def assembly(cultivar):
+def reference_files(cultivar):
     filename, _ = ASSEMBLIES[cultivar]
     roots = [LOCAL, PROJECT_ROOT.parent / "重构网站", PROJECT_ROOT.parent / "网站重构"]
     if os.getenv("WHEAT_GENOME_DIR"):
         roots.insert(0, Path(os.environ["WHEAT_GENOME_DIR"]))
     root = next((d for d in roots if (d / filename).is_file() and (d / (filename + ".fai")).is_file()), None)
-    if not root:
-        raise FileNotFoundError(f"缺少 {cultivar} 参考序列或索引 {filename} / .fai")
-    fasta, fai = root / filename, root / (filename + ".fai")
+    if root:
+        return root / filename, root / (filename + ".fai")
+    cached = packed_path(manifest()["genomes"][cultivar])
+    index = cached.with_name(filename+".fai")
+    if cached.is_file() and index.is_file():
+        return cached,index
+    raise FileNotFoundError(f"缺少 {cultivar} 参考序列或索引 {filename} / .fai")
+
+
+def assembly(cultivar):
+    fasta, fai = reference_files(cultivar)
     if not LIBRARY.is_file():
         raise FileNotFoundError("未安装全基因组检索模块，请运行 python scripts/build_wheat_scan.py")
     signature = tuple((p.stat().st_size, p.stat().st_mtime_ns) for p in (fasta, fai, LIBRARY))
@@ -126,7 +135,7 @@ def _sites(ref, patterns, rows, progress):
     total = sum(row[1] for row in rows)
     pending = deque()
     try:
-        with ref.fasta.open("rb", buffering=1024*1024) as handle, ThreadPoolExecutor(4) as executor:
+        with open_reference(ref.fasta) as handle, ThreadPoolExecutor(4) as executor:
             for chrom, size, block in _blocks(handle, rows):
                 pending.append((chrom, size, executor.submit(_match_block, lib, matcher, *block)))
                 if len(pending) >= 8:

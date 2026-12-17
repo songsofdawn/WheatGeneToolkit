@@ -1,0 +1,60 @@
+{
+  "files": {
+    "qpcr_transcripts.sqlite": {
+      "size": 192245760,
+      "sha256": "0c5bd1db9322b415554f8cf868a7bd7eda20df62cc0cb650261363463b53e8f1",
+      "parts": [
+        "qpcr_transcripts.sqlite.00.zst",
+        "qpcr_transcripts.sqlite.01.zst"
+      ]
+    },
+    "qpcr_fielder.sqlite": {
+      "size": 181481472,
+      "sha256": "da2cd0b65b5a9d13ede8fa0b49f9d129ef5410b6a3865d4f8ef81c6288e03d12",
+      "parts": [
+        "qpcr_fielder.sqlite.00.zst",
+        "qpcr_fielder.sqlite.01.zst"
+      ]
+    },
+    "Fielder.gff": {
+      "size": 107944834,
+      "sha256": "619f1a24df59b190deed54fd93ecf112bd0b3a6343d42eca2bb026df1a2acea6",
+      "parts": [
+        "Fielder.gff.00.zst",
+        "Fielder.gff.01.zst"
+      ]
+    },
+    "Triticum_aestivum.IWGSC.dna.toplevel.fa.fai": {
+      "size": 658,
+      "sha256": "f3df3425dafd0b960baa5eb90999118be28c11beb79361ad5357ee819ee0763f",
+      "parts": [
+        "Triticum_aestivum.IWGSC.dna.toplevel.fa.fai.00.zst"
+      ]
+    },
+    "201216_Fielder_pseudomolecules_V1+unanchored_contigs.fasta.fai": {
+      "size": 190282,
+      "sha256": "e11e101e465031c8d6d34b7745f776b9335a05545c290f682d15c220d15ad7c4",
+      "parts": [
+        "201216_Fielder_pseudomolecules_V1+unanchored_contigs.fasta.fai.00.zst"
+      ]
+    }
+  },
+  "genomes": {
+    "CS": {
+      "size": 14789717189,
+      "sha256": "b6cd8e811c13b00684347d7707976dd1a81af32a567d669d4b185db27869ac4f",
+      "url": "https://ftp.ensemblgenomes.ebi.ac.uk/pub/plants/release-62/fasta/triticum_aestivum/dna/Triticum_aestivum.IWGSC.dna.toplevel.fa.gz",
+      "compressed": 4294990673,
+      "name": "Triticum_aestivum.IWGSC.dna.toplevel.fa",
+      "records": 22
+    },
+    "FLD": {
+      "size": 14948028512,
+      "sha256": "72a4c7b169f9d453d17eda8eb7e8871f8c46713588da8a093a18f40a8ecdf5d8",
+      "url": "https://shigen.nig.ac.jp/wheat/komugi/genome/download/201216_Fielder_pseudomolecules_V1%2Bunanchored_contigs.fasta.gz",
+      "compressed": 4373290372,
+      "name": "201216_Fielder_pseudomolecules_V1+unanchored_contigs.fasta",
+      "records": 3795
+    }
+  }
+}

@@ -12,7 +12,9 @@ from utils.wheat_targets import single_mapping, transcripts, coding_target, gene
 from utils.hitom import READABLE, SCREENSHOT_REGION, locate
 from utils.qpcr_report import alignment, workbook
 from utils.wheat_assay import run_assay, report_tables
-from utils.wheat_genome import LIBRARY, assembly
+from utils.wheat_genome import LIBRARY, assembly, reference_files
+from utils.primer_resources import prepare
+from utils.cloud_genome import job, manifest
 
 CHOICES = {"中国春": ("CS",), "Fielder": ("FLD",), "两品种共用": ("CS","FLD")}
 ASSAYS = {"全长 CDS 扩增":"CDS", "RT-qPCR 表达量":"RT-qPCR", "Hi-TOM 编辑位点送测":"Hi-TOM",
@@ -237,6 +239,38 @@ def _target_summary(templates,mapping):
             st.dataframe(pd.DataFrame(mapping,columns=["Chinese Spring","Fielder"]),hide_index=True,width="stretch")
 
 
+def _missing(cultivars):
+    missing = []
+    for c in cultivars:
+        try:
+            reference_files(c)
+        except FileNotFoundError:
+            missing.append(c)
+    return missing
+
+
+@st.fragment(run_every=5)
+def _reference_panel(cultivars):
+    missing = _missing(cultivars)
+    if not missing:
+        st.rerun()
+    st.info("本实例尚未缓存完整基因组。每个品种首次需下载约 4 GB，完成校验后可共用。"
+            "可以切换到其他页面，实例重启后可能需要重新准备。准备完成前不会推荐引物。")
+    for c in missing:
+        label = "中国春" if c=="CS" else "Fielder"
+        future, state = job(c)
+        if future is not None and not future.done():
+            phase,done,total = state
+            st.progress(done/total,text=f"{label} · {phase} · {done/total:.1%}")
+            continue
+        if future is not None and future.exception():
+            st.error(f"{label} 数据准备失败。{future.exception()}")
+        spec = manifest()["genomes"][c]
+        if st.button(f"准备 {label} 完整参考 · {spec['compressed']/1e9:.2f} GB",key=f"load_{c}"):
+            job(c,start=True)
+            st.rerun()
+
+
 def render():
     st.header("小麦引物设计")
     direct = st.query_params.get("assay")=="hitom"
@@ -262,6 +296,11 @@ def render():
         if not gene:
             return
     try:
+        with st.spinner("正在核验引物设计资源…"):
+            prepare("promoter" if kind=="promoter" else assay,cultivars)
+        if assay not in ("RT-qPCR","CDS") and _missing(cultivars):
+            _reference_panel(cultivars)
+            return
         site = None
         selection = ""
         if assay=="RT-qPCR":

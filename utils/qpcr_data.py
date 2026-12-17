@@ -5,10 +5,11 @@ from dataclasses import dataclass
 from itertools import accumulate
 
 from utils import db_query as db
+from utils.primer_resources import database_path
 
 EXAMPLE = "TraesCS6A02G141500"
-FIELDER_DB = db.DB_DIR / "qpcr_fielder.sqlite"
-TRANSCRIPTS = db.DB_DIR / "qpcr_transcripts.sqlite"
+FIELDER_DB = database_path("qpcr_fielder.sqlite")
+TRANSCRIPTS = database_path("qpcr_transcripts.sqlite")
 
 
 @dataclass(frozen=True)
@@ -125,13 +126,13 @@ def load_targets(gene, *, genomic=False, spliced=False, cultivars=("CS","FLD")):
 
 def genomic_targets(mapping, cultivars):
     from Bio.Seq import reverse_complement
-    from utils.wheat_genome import assembly, _entries
+    from utils.wheat_genome import assembly, _entries, open_reference
 
     records = []
     for cultivar in cultivars:
         ref = assembly(cultivar)
         coords = {r[0]:r[1:] for r in _entries(ref)}
-        with ref.fasta.open("rb") as handle:
+        with open_reference(ref.fasta) as handle:
             for pair in mapping:
                 g = pair[int(cultivar == "FLD")]
                 if not g:

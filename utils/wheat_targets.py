@@ -8,7 +8,7 @@ from Bio.Seq import reverse_complement
 
 from utils import db_query as db
 from utils.qpcr_data import FIELDER_DB, TRANSCRIPTS, Template, resolve_gene, _group
-from utils.wheat_genome import assembly, _entries
+from utils.wheat_genome import assembly, _entries, open_reference
 
 MAX_REGION = 30000  # Leave room for flanks within the Excel cell limit.
 
@@ -138,7 +138,7 @@ def region(cultivar, chrom, start, end, strand="+", flank=0, gene=""):
     lo, hi = max(1,start-flank), min(n,end+flank)
     def byte(i):
         return offset + (i-1)//width * stride + (i-1)%width
-    with ref.fasta.open("rb") as handle:
+    with open_reference(ref.fasta) as handle:
         handle.seek(byte(lo))
         seq = handle.read(byte(hi)-byte(lo)+1).replace(b"\r",b"").replace(b"\n",b"").decode("ascii").upper()
     if len(seq) != hi-lo+1 or ">" in seq:
