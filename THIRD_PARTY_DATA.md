@@ -35,6 +35,8 @@ WheatGeneToolkit 同时包含原创程序、第三方生物学数据以及由第
   reference genome.* Science 361, eaar7191 (2018).
   https://doi.org/10.1126/science.aar7191
 - **Resource:** https://urgi.versailles.inrae.fr/download/iwgsc/
+- **Local RT-qPCR background:** [Ensembl Plants release 62, IWGSC DNA](https://ftp.ensemblgenomes.ebi.ac.uk/pub/plants/release-62/fasta/triticum_aestivum/dna/),
+  unmasked toplevel FASTA, including chromosome Un. The local FASTA and hit caches are excluded from Git.
 
 The upstream IWGSC/URGI terms and citation requirements continue to apply. The local
 SQLite representation and promoter extraction performed by this project do not grant
@@ -49,7 +51,12 @@ new rights over the underlying genome or annotation data.
 - **Source:** chromosome-scale assembly of *Triticum aestivum* cultivar Fielder,
   `wheat_cv_fielder_v1_assembly`.
 - **Assembly accession:** NCBI Assembly `GCA_907166925.1`.
-- **Used for:** Fielder gene records and locally extracted 2,000 bp promoter sequences.
+- **Used for:** Fielder gene records, locally extracted 2,000 bp promoter sequences and
+  local RT-qPCR background searches on the pseudomolecules plus unanchored contigs.
+- **Optional RT-qPCR resource:** [NBRP KOMUGI Fielder release](https://shigen.nig.ac.jp/wheat/komugi/genome/download.jsp),
+  PGSBv1 `fielder.release.cds.fa` and `fielder.release.gff`. The local build script
+  checks CDS block lengths against the FASTA and retains records without CDS
+  features for background screening only. The optional database is not bundled.
 - **Relevant repository content:** Fielder-related records under `data/db/`, especially
   `fielder_gene_core.db` and `fielder_promoter_sequence/`.
 - **Primary citation:** [Reference 2](REFERENCES.md#ref-2), Sato K. et al. *Chromosome-scale genome assembly of the

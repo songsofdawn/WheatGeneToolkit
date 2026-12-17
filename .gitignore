@@ -2,6 +2,8 @@
 wheat_toolkit.db
 
 # SQLite runtime files
+data/db/qpcr_fielder.sqlite*
+data/db/qpcr_transcripts.sqlite*
 *.db-journal
 *.db-wal
 *.db-shm

@@ -20,6 +20,24 @@ The current version is built with **Streamlit** and uses a **locally partitioned
 
 当前版本基于 **Streamlit** 构建，并采用 **本地分库 SQLite 数据库** 进行查询，避免直接加载大型数据库，更适合部署到 GitHub 和 Streamlit Cloud。
 
+### 小麦引物设计
+
+在侧边栏中选择检测用途，输入中国春或 Fielder 的 A、B 或 D 基因号。程序仅自动处理同一染色体组内唯一且相互对应的 ABD 组合。转录本后缀归一到基因。
+
+- **RT-qPCR** 按所选材料的注释转录本筛选，可以选择 ABD 合测或输入基因所属亚基因组特异。要求覆盖全部目标转录本，目标产物为 80–160 bp。只检查转录本背景，范围为 500 bp 以内。中国春使用 133,744 条 cDNA 并补充 12,853 条非编码 RNA。Fielder 使用注释外显子按链方向拼接的 120,708 条转录本，未注释的 UTR 或剪接异构体不在覆盖范围。
+- **Hi-TOM** 固定 Fielder gDNA。示例为 `TraesCS2A02G441300` 对应的 `TraesFLD2A01G486100`。输入染色体坐标、起点-终点，或以方括号标出待测区间的序列，正反链均可。截图中的灰色区间暂按 32 bp 识别，坐标从 1 起且包含两端。输入必须在指定基因上唯一定位。按 2025-06-13 版指南检查结合部分 18–22 nt，优先 150–200 bp，结合部分及中间区域合计最长 300 bp。区间两端分别距至少一侧结合引物 5′ 端 10–100 bp。取产物两端各 113 bp 内的可读区域，去除结合序列和待测区间后，必须有证据两两区分 A、B、D。其余候选参数是程序筛选设置，详见报告 Parameters。HiTOM 表含带桥引物和每对引物的一条参考，ABD_markers 列出判别证据。报告不替代平台登记表。
+- **转基因 gDNA 阳性检测** 在所选基因组中检查目标位点，目标长度 150–500 bp，支持 ABD 合测或指定亚基因组。不筛野生型对照。该模式不据此自动推断外源整合状态。
+
+检查双链相向且不重叠的引物组合，包括 F/F 和 R/R。gDNA 背景搜索至 1,000 bp，含未定位序列。所有模式每条引物最多考虑两个替换。额外完全匹配直接排除，近似匹配标为需复核。报告的 Other_products 列出非预期位置，错配从各引物的 3′ 端开始计数。未检查插入缺失、含模糊碱基的结合位点、参考未收录序列及更长产物。计算候选需实验验证。
+
+#### 本地数据配置
+
+在项目根目录运行 `python scripts/build_wheat_scan.py`，需要支持 C++17 的 g++（Windows 可使用 MinGW-w64）。基因组 FASTA 和对应同名 `.fai` 索引可以放在 `WHEAT_GENOME_DIR`、`build/qpcr/` 或项目同级的 `重构网站/` 和 `网站重构/`。两套参考序列合计约 30 GB，不纳入 Git。
+
+- 中国春使用 [Ensembl Plants release 62](https://ftp.ensemblgenomes.ebi.ac.uk/pub/plants/release-62/fasta/triticum_aestivum/dna/Triticum_aestivum.IWGSC.dna.toplevel.fa.gz) 解压后的 `Triticum_aestivum.IWGSC.dna.toplevel.fa`，含 21 条染色体和 Un。
+- Fielder 使用 [KOMUGI Fielder V1](https://shigen.nig.ac.jp/wheat/komugi/genome/download.jsp) 的 `201216_Fielder_pseudomolecules_V1+unanchored_contigs.fasta`，含 21 条染色体及 3,774 条未定位序列。
+- 运行 `python scripts/build_wheat_cdna.py` 生成本地转录本库。构建目录默认为项目同级的 `重构网站/`，可用 `WHEAT_GENOME_DIR` 指定。该目录应同时包含上述 Fielder FASTA 和索引、PGSBv1 注释 `Fielder.gff`、中国春 `Triticum_aestivum.IWGSC.ncrna.fa.gz`。构建后 RT-qPCR 运行仅需转录本库和项目现有分库。
+
 Pre-launch notes:
 
 - The production query backend is `data/db/manifest.json` plus the partitioned SQLite files under `data/db/`; the old `wheat_toolkit.db` is only a source/legacy construction file.
