@@ -111,12 +111,120 @@ def primer_settings(assay):
     return SETTINGS
 
 
+def background_limit(templates, assay):
+    if assay in ("CDS", "region"):
+        return max(1000, 2 * max((t.window or (0,len(t.seq)))[1] -
+                                 (t.window or (0,len(t.seq)))[0] for t in templates))
+    return MAX_PRODUCT if assay == "RT-qPCR" else 1000
+
+
+def boundary_settings(templates):
+    ref = templates[0]
+    a,b = ref.target
+    lo,hi = ref.window or (0,len(ref.seq))
+    low,high = b-a,hi-lo
+    return {**SETTINGS, "PRIMER_PRODUCT_SIZE_RANGE":[[max(36,low), high]]}
+
+
+def boundary_candidates(templates, anchor):
+    """Search from exact boundaries out, never shorten the requested interval."""
+    if not templates or len({t.cultivar for t in templates}) != len(templates):
+        raise ValueError("每个品种须指定一个目标。")
+    for t in templates:
+        lo,hi = t.window or (0,len(t.seq))
+        if (t.sub != anchor or not t.target or not 0 <= lo <= t.target[0] < t.target[1] <= hi <= len(t.seq)
+                or set(t.seq[slice(*t.target)]) - set("ACGT")):
+            raise ValueError("目标区间不完整或含不确定碱基。")
+    ref = templates[0]
+    a,b = ref.target
+    lo,hi = ref.window or (0,len(ref.seq))
+    settings = boundary_settings(templates)
+    low,high = settings["PRIMER_PRODUCT_SIZE_RANGE"][0]
+    if low > high:
+        return []
+    @lru_cache(maxsize=4096)
+    def exact(seq, oligo):
+        return tuple(_starts(seq,oligo,0))
+
+    pool = {}
+    reach = max(a-lo,hi-b)
+    for distance in sorted({0, min(12,reach),min(50,reach),reach}):
+        left, right = max(lo,a-distance), min(hi,b+distance)
+        if right-left < low:
+            continue
+        seq = {"SEQUENCE_TEMPLATE":ref.seq[left:right]}
+        if left == a:
+            seq["SEQUENCE_FORCE_LEFT_START"] = 0
+        if right == b:
+            seq["SEQUENCE_FORCE_RIGHT_START"] = right-left-1
+        # Only the outer ends may enter flanking sequence. Primers may overlap the target.
+        size = settings["PRIMER_MAX_SIZE"]
+        rmin = max(0,b-left-size)
+        seq["SEQUENCE_PRIMER_PAIR_OK_REGION_LIST"] = [[0,min(right-left,a-left+size),rmin,right-left-rmin]]
+        with LOCK:
+            raw = primer3.bindings.design_primers(seq, settings)
+        for l,r,p in zip(raw["PRIMER_LEFT"],raw["PRIMER_RIGHT"],raw["PRIMER_PAIR"]):
+            fwd,rev = l["SEQUENCE"],r["SEQUENCE"]
+            if (fwd,rev) in pool or l["COORDS"][0]+left>a or r["COORDS"][0]+left+1<b:
+                continue
+            locs, extra = [], []
+            for t in templates:
+                x,y = t.target
+                u,v = t.window or (0,len(t.seq))
+                hits = list(_products(t.seq,fwd,rev,exact,len(t.seq)))
+                if len(hits)!=1:
+                    break
+                i,j,_,_,sense = hits[0]
+                if not sense or not u<=i<=x<y<=j<=v or set(t.seq[i:j])-set("ACGT"):
+                    break
+                locs.append((i,j))
+                extra.append((x-i,j-y))
+            else:
+                cand = Candidate(anchor,fwd,rev,(l["TM"],r["TM"]),(l["GC_PERCENT"],r["GC_PERCENT"]),
+                                 p["PENALTY"],tuple(locs),(None,)*len(locs),0)
+                rank = (max((x>0)+(y>0) for x,y in extra),sum(x+y for x,y in extra),cand.penalty)
+                pool[fwd,rev] = (rank,cand)
+    # Give alternative boundary positions room in the full-background batch.
+    ranked = [c for _,c in sorted(pool.values(),key=lambda item:item[0])]
+    return _diverse_batch(ranked)
+
+
+def _diverse_batch(ranked):
+    """Reserve slots for different ends, then restore the original preference order."""
+    if len(ranked) <= 16:
+        return ranked
+    selected = set(range(4))
+    left = {p.products[0][0] for p in ranked[:4]}
+    right = {p.products[0][1] for p in ranked[:4]}
+    for both in (True,False):
+        for i,p in enumerate(ranked):
+            a,b = p.products[0]
+            if (a not in left and b not in right) or (not both and (a not in left or b not in right)):
+                left.add(a)
+                right.add(b)
+                selected.add(i)
+                if len(selected)==16:
+                    return [ranked[j] for j in sorted(selected)]
+    for i in range(16):
+        if len(selected)<16:
+            selected.add(i)
+    return [ranked[j] for j in sorted(selected)]
+
+
 def candidates(templates, modes, assay="RT-qPCR", anchor="A", coordinate=None, diverse=False):
+    if assay in ("CDS","region"):
+        if tuple(modes)!=(anchor,):
+            raise ValueError("指定区间只允许单一目标。")
+        return boundary_candidates(templates,anchor)
+    if assay=="RT-qPCR" and len(modes)>1:
+        return [p for m in modes for p in candidates(templates,(m,),assay,anchor if m=="ABD" else m,diverse=diverse)]
     for cultivar in {t.cultivar for t in templates}:
-        if {t.sub for t in templates if t.cultivar == cultivar} != set("ABD"):
+        if not set("".join(modes)) <= {t.sub for t in templates if t.cultivar == cultivar}:
             raise ValueError("缺少完整的 ABD 模板，无法检查特异性。")
     if any(set(t.seq) - set("ACGT") for t in templates):
         raise ValueError("同源序列包含不确定碱基，无法可靠判别特异性。")
+    if assay=="RT-qPCR" and modes[0]!="ABD":
+        anchor = modes[0]
     reference = min((t for t in templates if t.sub == anchor), key=lambda t: len(t.seq))
     settings = primer_settings(assay)
     limits = settings["PRIMER_PRODUCT_SIZE_RANGE"][-1]
@@ -171,8 +279,11 @@ def candidates(templates, modes, assay="RT-qPCR", anchor="A", coordinate=None, d
             if assay == "Hi-TOM":
                 outside = any(not 150 <= b-a <= 200 for a,b in item.products)
                 return outside, -len(item.markers), _priority(item)
-            return _priority(item)
+            return (any(item.differences), _priority(item)) if diverse else _priority(item)
         ranked = sorted(group,key=priority)
+        if assay=="Hi-TOM":
+            selected.extend(_diverse_batch(ranked))
+            continue
         if diverse and assay=="RT-qPCR":
             # Avoid spending the entire transcriptome search on adjacent variants of one site.
             by_region = {}
@@ -181,10 +292,6 @@ def candidates(templates, modes, assay="RT-qPCR", anchor="A", coordinate=None, d
                 by_region.setdefault(start//80,item)
             ranked = list(by_region.values()) + ranked
         for item in ranked:
-            if assay=="Hi-TOM":
-                if len(selected) < 16:
-                    selected.append(item)
-                continue
             if item.forward in used or item.reverse in used:
                 continue
             selected.append(item)

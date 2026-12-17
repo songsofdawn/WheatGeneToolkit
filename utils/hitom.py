@@ -32,9 +32,7 @@ def locate(t, text):
             found.add((start+left, start+left+len(match[2])))
             start = t.seq.find(pattern, start+1)
     if not found:
-        hint = ("截图完整匹配 Fielder 的 TraesFLD2A01G486100、TraesFLD2B01G494400 和 TraesFLD2D01G483600。"
-                if motif == SCREENSHOT else "")
-        raise ValueError(f"参考序列在 {t.gene} 的正反链上均无完整匹配。{hint}请核实基因与位点，未生成送测引物。")
+        raise ValueError(f"参考序列在 {t.gene} 的正反链上均无完整匹配。请核实基因与位点。")
     if len(found) != 1:
         raise ValueError("区间不能唯一定位，请补充两侧序列或改用染色体坐标。")
     return found.pop()
@@ -70,7 +68,8 @@ def evidence(templates, context, products, f_len, r_len):
         lo, hi = mapping[a], mapping[b-1]
         if not (start+f_len <= lo <= hi < end-r_len):
             return None
-        if any(not 10 <= min(i-start,end-1-i) <= 100 for i in (lo,hi)):
+        # A long amplicon can leave a blind spot between two readable endpoints.
+        if any(not 10 <= min(i-start,end-1-i) <= 100 for i in range(lo,hi+1)):
             return None
         positions.append((lo,hi))
     markers = []

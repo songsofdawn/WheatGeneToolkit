@@ -10,6 +10,7 @@ from utils.qpcr_data import EXAMPLE, TRANSCRIPTS, load_targets, resolve_gene
 from utils.qpcr_design import candidates
 from utils.wheat_assay import report_tables, run_assay
 from utils.wheat_genome import LIBRARY, assembly
+from utils.wheat_targets import expression_targets
 
 def _fld():
     if not LIBRARY.exists():
@@ -55,6 +56,17 @@ def test_fielder_only_hybrid_background():
     with pytest.raises(ValueError,match="仅使用 Fielder"):
         candidates(tuple(replace(t,cultivar="CS") for t in ts),("ABD",),"Hi-TOM","A",site)
     result=run_assay(ts,("ABD",),"Hi-TOM","A",site)
+    # The former demo has additional products on chr6A even when the three
+    # intended copies are distinguishable. Never show these as recommendations.
+    assert result[1] and not result[0] and any(row[2]=="chr6A" for row in result[4])
+    rejected=report_tables(ts,mapping,result,"Hi-TOM","A")
+    assert rejected["Primer_results"].empty and "HiTOM" not in rejected
+
+
+def test_fielder_clean_submission():
+    _fld()
+    ts,mapping,_=load_targets(EXAMPLE,genomic=True,cultivars=("FLD",))
+    result=run_assay(ts,("ABD",),"Hi-TOM","A",(300,310))
     assert result[0] and result[3][0][2:]==(3795,14702880414)
     tables=report_tables(ts,mapping,result,"Hi-TOM","A")
     for name,p in result[0].items():
@@ -62,13 +74,14 @@ def test_fielder_only_hybrid_background():
         for (start,end),(lo,hi) in zip(p.products,p.site_offsets):
             assert end-start<=300
             assert start+len(p.forward)<=lo<=hi<end-len(p.reverse)
-            assert all(10<=min(i-start,end-1-i)<=100 for i in (lo,hi))
+            assert all(10<=min(i-start,end-1-i)<=100 for i in range(lo,hi+1))
         for i,j in combinations(range(3),2):
             assert any(m[4+i] != m[4+j] for m in p.markers)
         row = tables["HiTOM"].set_index("引物对").loc[name]
         assert row["带桥 F (5′→3′)"]==BRIDGES[0]+p.forward
         assert row["带桥 R (5′→3′)"]==BRIDGES[1]+p.reverse
-    assert any(row[2]=="chr6A" for row in result[4])
+        assert len(result[2][name]) == 3
+        assert not any(row[0]==name for row in result[4])
 
 
 @pytest.mark.skipif(not (LIBRARY.exists() and TRANSCRIPTS.exists()),reason="Local cDNA library required")
@@ -76,9 +89,12 @@ def test_expression_without_genomes(monkeypatch):
     def fail(*args):
         raise AssertionError("RT-qPCR must not scan gDNA")
     monkeypatch.setattr("utils.wheat_assay.evaluate_genomes",fail)
-    ts,_,_=load_targets("TraesCS6B02G169700",spliced=True)
+    ts,_=expression_targets("TraesCS6B02G169700",("CS","FLD"))
     result=run_assay(ts,("B",),"RT-qPCR","B")
     assert sum(r[2] for r in result[3])==267305
+    assert not result[0] and result[4]
+    ts,_=expression_targets("TraesCS6B02G169700",("CS",))
+    result=run_assay(ts,("B",),"RT-qPCR","B")
     assert result[0]
     for p in result[0].values():
         assert all(bool(loc)==(t.sub=="B") for t,loc in zip(ts,p.products))

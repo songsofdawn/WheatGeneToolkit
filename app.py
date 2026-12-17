@@ -8,7 +8,7 @@ TOOL_LABELS = [
     "基因功能注释及三代基因号转换",
     "基因cDNA & CDS & protein sequences下载",
     "中国春同源基因检索（自身同源 + Fielder）",
-    "小麦引物设计 · RT-qPCR / gDNA / Hi-TOM",
+    "小麦引物设计 · CDS / RT-qPCR / Hi-TOM / gDNA",
     "Fielder 基因 → 启动子序列",
     "中国春启动子抓取",
     "JASPAR Plants 启动子 motif 分析",
@@ -31,7 +31,7 @@ def render_selected_page(page_name: str):
     elif page_name == "中国春同源基因检索（自身同源 + Fielder）":
         from sections import homolog_page
         homolog_page.render()
-    elif page_name == "小麦引物设计 · RT-qPCR / gDNA / Hi-TOM":
+    elif page_name == "小麦引物设计 · CDS / RT-qPCR / Hi-TOM / gDNA":
         from sections import qpcr_page
         qpcr_page.render()
     elif page_name == "Fielder 基因 → 启动子序列":
@@ -60,7 +60,7 @@ def main():
     st.set_page_config(page_title="WheatGeneToolkit 小麦基因批量处理工具", layout="wide")
     st.title("WheatGeneToolkit 小麦基因批量处理工具")
 
-    default = TOOL_LABELS.index("小麦引物设计 · RT-qPCR / gDNA / Hi-TOM") if st.query_params.get("tool") == "qpcr" else 0
+    default = TOOL_LABELS.index("小麦引物设计 · CDS / RT-qPCR / Hi-TOM / gDNA") if st.query_params.get("tool") == "qpcr" else 0
     tool = st.sidebar.radio("选择功能，初次使用请阅读 ReadMe", TOOL_LABELS, index=default)
     show_tip_box()
     try:

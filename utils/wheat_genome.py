@@ -39,10 +39,10 @@ def assembly(cultivar):
     roots = [LOCAL, PROJECT_ROOT.parent / "重构网站", PROJECT_ROOT.parent / "网站重构"]
     if os.getenv("WHEAT_GENOME_DIR"):
         roots.insert(0, Path(os.environ["WHEAT_GENOME_DIR"]))
-    fasta = next((d / filename for d in roots if (d / filename).is_file()), None)
-    fai = next((d / (filename + ".fai") for d in roots if (d / (filename + ".fai")).is_file()), None)
-    if not fasta or not fai:
+    root = next((d for d in roots if (d / filename).is_file() and (d / (filename + ".fai")).is_file()), None)
+    if not root:
         raise FileNotFoundError(f"缺少 {cultivar} 参考序列或索引 {filename} / .fai")
+    fasta, fai = root / filename, root / (filename + ".fai")
     if not LIBRARY.is_file():
         raise FileNotFoundError("未安装全基因组检索模块，请运行 python scripts/build_wheat_scan.py")
     signature = tuple((p.stat().st_size, p.stat().st_mtime_ns) for p in (fasta, fai, LIBRARY))
@@ -167,7 +167,7 @@ def _positions(mask, length, reverse):
     return tuple(sorted(length - i if reverse else i + 1 for i in range(length) if mask & (1 << (2*i))))
 
 
-def scan(ref, pairs, progress=None):
+def scan(ref, pairs, progress=None, maximum=MAX_GENOMIC_PRODUCT):
     rows = _entries(ref)
     patterns = []
     for fwd, rev in pairs:
@@ -190,10 +190,10 @@ def scan(ref, pairs, progress=None):
             if kind < 2:
                 lefts.append((start, end, name, mm))
                 continue
-            while lefts and end - lefts[0][0] > MAX_GENOMIC_PRODUCT:
+            while lefts and end - lefts[0][0] > maximum:
                 lefts.popleft()
             for pos, stop, left, diff in lefts:
-                if stop <= start and end - pos <= MAX_GENOMIC_PRODUCT:
+                if stop <= start and end - pos <= maximum:
                     products.append(GenomicProduct(ref.cultivar, pair, chrom, pos + 1, end,
                                                    left, name, diff, mm))
                     if len(products) > 100000:
@@ -201,7 +201,7 @@ def scan(ref, pairs, progress=None):
     return products, len(rows), sum(r[1] for r in rows)
 
 
-def cached_scan(ref, pairs, progress=None):
+def cached_scan(ref, pairs, progress=None, maximum=MAX_GENOMIC_PRODUCT):
     """Reuse only finished searches. Invalidate on changes to the reference, code or DLL."""
     rows = _entries(ref)
     expected = (len(rows), sum(r[1] for r in rows))
@@ -210,7 +210,7 @@ def cached_scan(ref, pairs, progress=None):
     version = (str(ref.fasta), str(ref.fai), ref.signature, hashlib.sha256(Path(__file__).read_bytes()).hexdigest())
     todo, results = [], []
     for i, pair in enumerate(pairs):
-        key = hashlib.sha256(json.dumps((version, pair)).encode()).hexdigest()
+        key = hashlib.sha256(json.dumps((version, maximum, pair)).encode()).hexdigest()
         path = folder / (key + ".json")
         try:
             value = json.loads(path.read_text(encoding="ascii"))
@@ -221,7 +221,7 @@ def cached_scan(ref, pairs, progress=None):
         except (OSError, KeyError, TypeError, ValueError):
             todo.append((i, key, path))
     if todo:
-        hits, count, bp = scan(ref, [pairs[i] for i, _, _ in todo], progress)
+        hits, count, bp = scan(ref, [pairs[i] for i, _, _ in todo], progress, maximum)
         if (count, bp) != expected or assembly(ref.cultivar) != ref:
             raise ValueError("参考序列在筛查中发生变化，请重新运行。")
         for j, (i, key, path) in enumerate(todo):
@@ -259,8 +259,9 @@ def classify(product, mode, loci):
     return "非目标", ""
 
 
-def evaluate_genomes(templates, candidates, progress=None):
-    loci = target_loci(templates)
+def evaluate_genomes(templates, candidates, progress=None, maximum=MAX_GENOMIC_PRODUCT):
+    loci = {(t.cultivar,t.sub): (t.gene, t.chrom, *sorted((t.first,t.coordinate(len(t.seq)-1))), t.strand)
+            for t in templates}
     cultivars = tuple(dict.fromkeys(t.cultivar for t in templates))
     pairs = [(p.forward, p.reverse) for p in candidates]
     reports = [[] for _ in pairs]
@@ -268,7 +269,7 @@ def evaluate_genomes(templates, candidates, progress=None):
     for cultivar in cultivars:
         ref = assembly(cultivar)
         callback = (lambda done, total: progress(cultivar, done, total)) if progress else None
-        hits, n, bp = cached_scan(ref, pairs, callback)
+        hits, n, bp = cached_scan(ref, pairs, callback, maximum)
         references.append((cultivar, ref.fasta.name, n, bp))
         for hit in hits:
             label, gene = classify(hit, candidates[hit.pair].mode, loci)

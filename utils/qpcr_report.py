@@ -7,7 +7,7 @@ from Bio import Align
 from openpyxl.styles import Alignment, Font, PatternFill
 from openpyxl.utils import get_column_letter
 
-from utils.qpcr_design import primer_settings, MAX_PRODUCT
+from utils.qpcr_design import primer_settings, boundary_settings, background_limit
 from utils.wheat_genome import MAX_GENOMIC_PRODUCT, verdict
 
 
@@ -31,10 +31,12 @@ def make_tables(templates, mapping, pairs, count, removed, genome=None, referenc
         coverage.append(cells)
     meta = {"检测用途": assay, "Primer3-py": primer3.__version__, "背景记录数": count,
             "背景排除候选数": len(removed),
-            "背景检索": f"正反两链，每条引物至多 2 个替换，产物 ≤ {MAX_PRODUCT if assay=='RT-qPCR' else MAX_GENOMIC_PRODUCT} bp",
-            "范围": "所选品种注释转录本，不以 gDNA 筛选" if assay=="RT-qPCR" else "所选品种完整基因组",
+            "背景检索": f"正反两链，每条引物至多 2 个替换，产物 ≤ {background_limit(templates,assay)} bp",
+            "范围": "所选品种注释转录本，不以 gDNA 筛选" if assay in ("RT-qPCR","CDS") else "所选品种完整基因组",
             "限制": "未检查插入缺失、模糊碱基结合位点、组装或注释缺失序列。结果需实验验证。",
-            **{k: str(v) for k, v in primer_settings(assay).items()}}
+            "准入": "仅保留复现全部指定产物且无额外完全或近似匹配的候选。未检出不等于已实验证实。",
+            **{k: str(v) for k,v in (boundary_settings(templates) if assay in ("region","CDS")
+                                     else primer_settings(assay)).items()}}
     tables = {
         "Primer_results": pd.DataFrame(rows),
         "Specificity": pd.DataFrame(coverage),
@@ -46,6 +48,9 @@ def make_tables(templates, mapping, pairs, count, removed, genome=None, referenc
         "Parameters": pd.DataFrame(meta.items(), columns=["设置", "值"]),
         "Excluded": pd.DataFrame(removed, columns=["模式", "F", "R", "排除原因"]),
     }
+    if assay in ("CDS","RT-qPCR"):
+        for key,col in (("Primer_results","跨接头产物数"),("Products","产物跨接头"),("Transcripts","拼接边界 (bp)")):
+            tables[key] = tables[key].drop(columns=[col],errors="ignore")
     if genome is not None:
         if not references or set(genome) != set(pairs) or {r[0] for r in references} != {t.cultivar for t in templates}:
             raise ValueError("基因组结果不完整。")
@@ -91,6 +96,8 @@ def workbook(tables):
     stream = BytesIO()
     with pd.ExcelWriter(stream, engine="openpyxl") as writer:
         for name, df in tables.items():
+            if not len(df.columns):
+                continue
             df.to_excel(writer, sheet_name=name, index=False)
             sheet = writer.sheets[name]
             sheet.freeze_panes = "B2"

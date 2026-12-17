@@ -22,10 +22,14 @@ class Template:
     chrom: str = ""
     first: int = 0
     strand: str = ""
+    target: tuple = ()  # Required interval, zero based and end exclusive, in template orientation.
+    equivalent: tuple = ()  # Other annotated transcripts with the same complete CDS.
+    window: tuple = ()  # Allowed product boundaries, in the same coordinate system.
 
     @property
     def sub(self):
-        return db.parse_chr_from_gene_id(self.gene)[1]
+        chrom = db.parse_chr_from_gene_id(self.gene)
+        return chrom[1] if chrom != "unknown" else "region"
 
     @property
     def label(self):
