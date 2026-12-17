@@ -7,4 +7,5 @@ statsmodels==0.14.6
 openpyxl==3.1.5
 biopython==1.88
 primer3-py==2.4.0
+# Reads bundled resources and checksummed genome blocks in the shared reference cache.
 zstandard==0.23.0

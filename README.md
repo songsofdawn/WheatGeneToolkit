@@ -826,6 +826,7 @@ Then the program opens only the corresponding small SQLite database.
 │           └── jaspar_background_thresholds_fielder_promoter.json
 │
 ├── scripts/
+│   ├── check_streamlit.py
 │   ├── package_wheat_cloud.py
 │   ├── build_wheat_scan.py
 │   ├── build_jaspar_background.py
@@ -835,6 +836,7 @@ Then the program opens only the corresponding small SQLite database.
 │   └── split_gene_structure_feature.py
 │
 ├── sections/
+│   ├── reference_page.py
 │   ├── qpcr_page.py
 │   ├── readme_page.py
 │   ├── gene_info_page.py
@@ -1027,7 +1029,7 @@ For volcano plot analysis, use a txt/tsv/csv table with a header row and at leas
 | --- | --- |
 | 没有合适的候选 | 先核对品种、区域和目标覆盖，查看排除记录。没有推荐不等于数据库损坏。 |
 | 无法编译筛查组件 | 查看部署日志，核对仓库根目录的 `packages.txt` 和 Linux 编译器。 |
-| 下载中断 | 在同一实例再次点击准备按钮。校验失败时需重新获取完整文件。 |
+| 下载中断 | 同一实例可续传。若显示恢复失败，10 分钟后再次打开参考基因组状态页，或等待下一次定时检查。 |
 | 找不到分库或分片 | 检查仓库是否包含两个清单引用的所有文件。无需上传旧单库 `wheat_toolkit.db`。 |
 
 ---

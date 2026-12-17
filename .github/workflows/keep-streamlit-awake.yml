@@ -9,6 +9,7 @@ on:
     branches: [main]
     paths:
       - ".github/workflows/keep-streamlit-awake.yml"
+      - ".streamlit/config.toml"
       - "scripts/check_streamlit.py"
       - "data/primer/**"
       - "app.py"

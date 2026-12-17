@@ -1,5 +1,6 @@
 [server]
-fileWatcherType = "none"
+fileWatcherType = "poll"
+folderWatchBlacklist = ["build", "data", ".git"]
 
 [browser]
 gatherUsageStats = false
