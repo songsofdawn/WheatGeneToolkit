@@ -59,6 +59,10 @@ def render_selected_page(page_name: str):
 def main():
     st.set_page_config(page_title="WheatGeneToolkit 小麦基因批量处理工具", layout="wide")
     st.title("WheatGeneToolkit 小麦基因批量处理工具")
+    if st.query_params.get("tool") == "references":
+        from sections import reference_page
+        reference_page.render()
+        return
 
     default = TOOL_LABELS.index("小麦引物设计 · CDS / RT-qPCR / Hi-TOM / gDNA") if st.query_params.get("tool") == "qpcr" else 0
     tool = st.sidebar.radio("选择功能，初次使用请阅读 ReadMe", TOOL_LABELS, index=default)

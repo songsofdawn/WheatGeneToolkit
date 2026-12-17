@@ -12,13 +12,13 @@ WheatGeneToolkit is a Streamlit application for wheat annotation, sequence retri
 | --- | --- | --- |
 | 从基因列表获取注释、序列和同源关系 | 基因功能注释、序列下载、同源基因检索 | 每行一个基因号，例如 `TraesCS6A02G141500` |
 | 克隆编码序列或检测表达 | 小麦引物设计 → 全长 CDS / RT-qPCR | 选择材料，核对目标，点击「开始设计」 |
-| 检测编辑区或扩增指定区域 | 小麦引物设计 → Hi-TOM / gDNA | 首次按提示准备对应品种的完整基因组 |
+| 检测编辑区或扩增指定区域 | 小麦引物设计 → Hi-TOM / gDNA | 所需参考基因组会在后台自动检查和恢复 |
 | 提取启动子、查看候选调控元件 | 启动子提取、JASPAR Plants | 可用 `TraesFLD5B01G105200` 测试 Fielder 查询 |
 | 查看差异表达及富集结果 | 火山图、GO、KEGG | 上传差异表或输入基因列表 |
 
-**首次访问引物页面**会自动准备检索组件和所需转录本库。CDS 和 RT-qPCR 无需下载完整基因组。Hi-TOM 和 gDNA 需要点击「准备完整参考」，每个品种下载约 4 GB。可在后台准备期间切换到其他功能，完成后回到原页面。实例休眠、重启或重新部署后可能需要再次准备。
+**首次访问引物页面**会自动准备检索组件和所需转录本库。CDS 和 RT-qPCR 无需完整基因组。Hi-TOM 和 gDNA 会自动检查所需的参考基因组。云端缺失或损坏时由服务器下载，每个品种约 4 GB，所有用户共享。可切换到其他功能，或查看[中国春和 Fielder 的恢复进度](https://wheatgenetoolkit.streamlit.app/?tool=references)。
 
-**First use.** CDS and RT-qPCR use bundled transcript data. For genomic assays, select the cultivar and start the one-time reference download for the current instance. No primers are recommended before the complete reference passes verification.
+**First use.** CDS and RT-qPCR use bundled transcript data. Genomic assays automatically check the selected references and restore missing or damaged cloud data in the background. Recommendations wait for verification.
 
 ## 小麦引物设计 / Primer design
 
@@ -1002,6 +1002,16 @@ For volcano plot analysis, use a txt/tsv/csv table with a header row and at leas
 中国春背景含 133,744 条 cDNA 和 12,853 条非编码 RNA，Fielder 含 120,708 条注释转录本。仓库引物数据包约 94.4 MB，单片不超过 24 MB。原始 FASTA、未压缩的引物库、编译产物、缓存和密钥不提交。请遵守 [GitHub 仓库限制](https://docs.github.com/en/repositories/creating-and-managing-repositories/repository-limits)。
 
 完整基因组按品种串行下载，保留中断进度。程序对解压后的完整内容做 SHA-256 校验，生成可随机读取的压缩缓存。准备单个品种时需约 10 GB 临时可用磁盘。多个用户共享实例缓存。空间不足、网络不可用或版本不一致时，基因组模式停止推荐。可使用下方本地配置。
+
+### 定时检查与恢复
+
+[GitHub Actions](https://github.com/songsofdawn/WheatGeneToolkit/actions/workflows/keep-streamlit-awake.yml) 每 4 小时访问一次[参考基因组状态页](https://wheatgenetoolkit.streamlit.app/?tool=references)，30 分钟后复查。更新部署入口、参考资源或检查脚本时也会触发。任务按顺序运行，避免中断正在进行的恢复。维护者也可点击 **Run workflow** 手动检查。
+
+- 每次打开状态页会检查中国春和 Fielder。引物页只检查当前任务需要的品种。校验通过后 24 小时内，文件信息未变的云端缓存直接复用。超过 24 小时、进程重启或文件变化后，下次检查会重新计算 SHA-256。完整的缓存无需重新下载。
+- 索引和 Fielder 注释从仓库分片恢复。基因组缺失或校验失败时，仅下载对应品种。下载中断后可续传，失效的断点会清除并从头重试一次。恢复失败后有 10 分钟冷却期，之后再次检查会重试。
+- 只有两套数据都就绪，定时任务才会成功。无法唤醒、恢复失败或超时会在 Actions 中报错。GitHub 根据账户的 Actions 通知设置发送提醒。若工作流因仓库长期无活动而停用，可在上述页面点击 **Enable workflow**。
+
+定时访问可以降低空闲休眠的概率。[Streamlit Community Cloud 不保证本地文件持久保存](https://docs.streamlit.io/develop/concepts/connections/connecting-to-data)。实例重建且缓存丢失后仍需重新下载。
 
 ### 本地参考及维护 / Local references
 

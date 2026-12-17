@@ -24,14 +24,27 @@ def database_path(name):
     return local if local.exists() else CACHE / name
 
 
-def restore(name, folder=None):
+def fingerprint(path):
+    stat = path.stat()
+    return stat.st_ino, stat.st_size, stat.st_mtime_ns, stat.st_ctime_ns
+
+
+def restore(name, folder=None, *, verify=False):
     spec = manifest()["files"][name]
     dest = (folder or CACHE) / name
     with _LOCK:
         if dest.is_file():
-            key = (dest, dest.stat().st_mtime_ns, dest.stat().st_size, spec["sha256"])
-            if key in _verified:
+            key = (dest, fingerprint(dest), spec["sha256"])
+            if key in _verified and not verify:
                 return dest
+            if verify and dest.stat().st_size == spec["size"]:
+                digest = hashlib.sha256()
+                with dest.open("rb") as current:
+                    for block in iter(lambda: current.read(1 << 20), b""):
+                        digest.update(block)
+                if digest.hexdigest() == spec["sha256"]:
+                    _verified.add(key)
+                    return dest
         dest.parent.mkdir(exist_ok=True, parents=True)
         digest = hashlib.sha256()
         with tempfile.NamedTemporaryFile(dir=dest.parent, delete=False) as out:
@@ -46,7 +59,7 @@ def restore(name, folder=None):
             if tmp.stat().st_size != spec["size"] or digest.hexdigest() != spec["sha256"]:
                 raise ValueError(f"{name} 分片校验失败，无法使用。")
             tmp.replace(dest)
-            _verified.add((dest,dest.stat().st_mtime_ns,dest.stat().st_size,spec["sha256"]))
+            _verified.add((dest, fingerprint(dest), spec["sha256"]))
             return dest
         except zstd.ZstdError as exc:
             raise ValueError(f"{name} 压缩数据损坏。") from exc

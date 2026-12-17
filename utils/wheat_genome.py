@@ -13,7 +13,7 @@ from Bio.Seq import reverse_complement
 
 from utils.db_query import PROJECT_ROOT
 from utils import db_query as db
-from utils.cloud_genome import manifest, open_reference, packed_path
+from utils.cloud_genome import open_reference, verified_reference
 
 LOCAL = PROJECT_ROOT / "build" / "qpcr"
 LIBRARY = LOCAL / ("wheat_scan.dll" if os.name == "nt" else "wheat_scan.so")
@@ -43,10 +43,9 @@ def reference_files(cultivar):
     root = next((d for d in roots if (d / filename).is_file() and (d / (filename + ".fai")).is_file()), None)
     if root:
         return root / filename, root / (filename + ".fai")
-    cached = packed_path(manifest()["genomes"][cultivar])
-    index = cached.with_name(filename+".fai")
-    if cached.is_file() and index.is_file():
-        return cached,index
+    cached = verified_reference(cultivar)
+    if cached:
+        return cached
     raise FileNotFoundError(f"缺少 {cultivar} 参考序列或索引 {filename} / .fai")
 
 
